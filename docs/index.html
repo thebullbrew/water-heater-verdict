@@ -1,0 +1,65 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Water Heater Verdict — Tank vs Tankless vs Heat Pump</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-32.png">
+<meta name="theme-color" content="#120D08">
+<style>
+:root{--bg:#120D08;--surface:#1E150D;--text:#F3ECDD;--accent:#C08040;--accent2:#7A4A22;--muted:#B8A88F;--line:#3A2A18}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Georgia,serif;line-height:1.5}
+.wrap{max-width:980px;margin:0 auto;padding:20px}
+h1{font-size:2.4rem;line-height:1.05;margin:.2em 0;color:var(--accent)}h2{color:var(--accent);border-bottom:1px solid var(--line);padding-bottom:6px}
+.eyebrow{letter-spacing:.18em;text-transform:uppercase;color:var(--accent);font-size:.75rem}
+.card{background:var(--surface);border:1px solid var(--line);padding:18px;margin:14px 0;border-radius:4px;background-image:repeating-linear-gradient(transparent,transparent 27px,rgba(192,128,64,.06) 28px)}
+label{display:block;font-size:.85rem;color:var(--muted);margin-top:10px}input,select{width:100%;padding:10px;background:#0E0905;color:var(--text);border:1px solid var(--line);border-radius:3px;font-size:1rem}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:700px){.grid{grid-template-columns:1fr}}
+button{background:var(--accent);color:#120D08;border:0;padding:12px 18px;font-weight:bold;cursor:pointer;border-radius:3px;width:100%;margin-top:14px}
+.seal{display:inline-block;border:3px double var(--accent);color:var(--accent);padding:10px 16px;font-size:1.3rem;font-weight:bold;letter-spacing:.05em;margin:10px 0}
+.big{font-size:2rem;color:var(--accent)}table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid var(--line);padding:8px;text-align:left}
+.bar{height:14px;background:#0E0905;display:flex;overflow:hidden}.bar div{background:var(--accent)}
+.small{font-size:.85rem;color:var(--muted)}
+</style></head><body><div class="wrap">
+<p class="eyebrow">The Bull Brew · Daily Tool #90</p><h1>The Water Heater Verdict</h1>
+<p>Cheap tank, pricey tankless, or heat-pump water heater? Salesmen quote the sticker. This judges the whole hold — install, energy, maintenance, and the second unit you'll buy when the first one dies.</p>
+<div class="grid"><div class="card"><h2>Your house</h2>
+<label>People in house <input id="people" type="number" value="4"></label>
+<label>Hold (years) <input id="hold" type="number" value="12"></label>
+<label>Gas price ($/therm) <input id="gas" type="number" step="0.01" value="1.60"></label>
+<label>Electricity ($/kWh) <input id="elec" type="number" step="0.01" value="0.18"></label>
+<label>Discount rate % <input id="disc" type="number" step="0.1" value="5"></label>
+<label>Current heater age (yrs) <input id="age" type="number" value="9"></label>
+<label>Current heater inspected? <select id="insp"><option value="no">No</option><option value="yes">Yes</option></select></label>
+</div>
+<div class="card"><h2>Quotes (installed)</h2>
+<label>Standard tank ($) <input id="tankCost" type="number" value="1800"></label>
+<label>Tankless ($) <input id="tanklessCost" type="number" value="4500"></label>
+<label>Heat-pump WH ($) <input id="hpCost" type="number" value="3800"></label>
+<label>Heat-pump rebate ($) <input id="rebate" type="number" value="1200"></label>
+<label>Presets</label><select id="preset"><option value="">Defaults</option><option value="family">Big Family</option><option value="small">Couple / Small House</option><option value="rental">Rental Unit</option><option value="grandma">The Grandmother House</option></select>
+<button onclick="calc()">Get the verdict</button></div></div>
+<div class="card" id="out"><h2>Verdict</h2><p>Press the button.</p></div>
+<div class="card"><h2>The method</h2><p>Daily hot-water load scales with people (≈17 gal/person/day heated). Energy = load × 8.33 × ΔT 70°F ÷ efficiency, priced at your fuel. Tank UEF 0.60, tankless 0.90, heat-pump COP 3.3. NPV over your hold at your discount rate, including maintenance (tank $30/yr, tankless $120/yr descaling, heat-pump $60/yr) and a replacement when service life ends inside the hold (tank 10 yrs, tankless 20, heat-pump 13). No comfort fairy dust — just cost.</p>
+<p class="small">Educational only, not a contractor quote. Save cases locally in your browser.</p>
+<button onclick="saveCase()">Save this case</button><button onclick="copySummary()">Copy summary</button><div id="saved"></div></div>
+</div><script>
+const $=id=>document.getElementById(id);const fmt=n=>'$'+Math.round(n).toLocaleString();
+function npv(annual,years,r){let s=0;for(let y=1;y<=years;y++)s+=annual/Math.pow(1+r,y);return s}
+function calc(){
+ let people=+$('people').value,hold=+$('hold').value,gas=+$('gas').value,elec=+$('elec').value,r=+$('disc').value/100;
+ let gal=people*17*365, btu=gal*8.33*70;
+ let tankE=(btu/0.60/100000)*gas, tlE=(btu/0.90/100000)*gas, hpE=(btu/3412/3.3)*elec;
+ function total(upfront,energy,maint,life){let repl=0, n=Math.floor(hold/life); for(let k=1;k<=n;k++){let yr=k*life; if(yr<hold) repl+=upfront/Math.pow(1+r,yr);} return upfront+npv(energy+maint,hold,r)+repl;}
+ let tank=total(+$('tankCost').value,tankE,30,10), tl=total(+$('tanklessCost').value,tlE,120,20), hp=total(+$('hpCost').value-+$('rebate').value,hpE,60,13);
+ let rows=[['Standard tank',tank,tankE],['Tankless',tl,tlE],['Heat-pump WH',hp,hpE]].sort((a,b)=>a[1]-b[1]);
+ let best=rows[0], second=rows[1], gap=second[1]-best[1];
+ let seal=gap<400?'CLOSE CALL':best[0].toUpperCase()+' WINS';
+ if(+$('age').value>=12 && $('insp').value==='no') seal='INSPECT FIRST — '+seal;
+ // break-even gas price for tankless vs tank via scan
+ let be='—'; for(let g=0.2;g<6;g+=0.05){let te=(btu/0.60/100000)*g, tle=(btu/0.90/100000)*g; if(total(+$('tanklessCost').value,tle,120,20)<total(+$('tankCost').value,te,30,10)){be='$'+g.toFixed(2)+'/therm';break;}}
+ let sens=[0.8,1.2,1.6,2.2,3.0].map(g=>{let te=(btu/0.60/100000)*g,tle=(btu/0.90/100000)*g,hpe=hpE; let t=total(+$('tankCost').value,te,30,10),tt=total(+$('tanklessCost').value,tle,120,20),h=total(+$('hpCost').value-+$('rebate').value,hpe,60,13); let w=[['Tank',t],['Tankless',tt],['Heat-pump',h]].sort((a,b)=>a[1]-b[1])[0][0]; return `<tr><td>$${g.toFixed(2)}</td><td>${w}</td><td>${fmt(Math.min(t,tt,h))}</td></tr>`}).join('');
+ $('out').innerHTML=`<div class="seal">${seal}</div><p class="big">${fmt(best[1])} <span class="small">NPV over ${hold} years — ${best[0]}</span></p><p>Beats the next road by <b>${fmt(gap)}</b>. Break-even gas price where tankless overtakes a tank: <b>${be}</b>.</p><table><tr><th>Road</th><th>NPV cost</th><th>Energy/yr</th></tr>${rows.map(x=>`<tr><td>${x[0]}</td><td>${fmt(x[1])}</td><td>${fmt(x[2])}</td></tr>`).join('')}</table><h3>Gas-price sensitivity</h3><table><tr><th>Gas $/therm</th><th>Winner</th><th>Best NPV</th></tr>${sens}</table>`;
+ window._summary=`Water Heater Verdict: ${seal} — ${best[0]} ${fmt(best[1])} NPV over ${hold} yrs, gap ${fmt(gap)}, break-even gas ${be}.`;
+}
+function saveCase(){let s=JSON.parse(localStorage.getItem('whv')||'[]');s.push(window._summary||'case');localStorage.setItem('whv',JSON.stringify(s));$('saved').textContent=s.length+' case(s) saved.'}
+function copySummary(){navigator.clipboard&&navigator.clipboard.writeText(window._summary||'')}
+$('preset').onchange=e=>{let v=e.target.value; if(v==='family'){$('people').value=6;$('tanklessCost').value=5200} if(v==='small'){$('people').value=2;$('hold').value=10} if(v==='rental'){$('people').value=3;$('hold').value=8;$('rebate').value=0} if(v==='grandma'){$('age').value=14;$('insp').value='no';$('people').value=4} calc();};
+calc();
+</script></body></html>
